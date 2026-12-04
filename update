@@ -195,3 +195,16 @@ if ! mv -f "$stamp_tmp" "$STAMP"; then
 fi
 
 success "Deployed; images recorded in $STAMP"
+
+# Remove the images this release superseded (untagged, "dangling" ones only:
+# tagged images and any image a container uses are never touched). Only reached
+# after a successful up -d and broker check, so a run that bails out earlier
+# prunes nothing. A failed prune never fails the deploy; the host's periodic
+# docker-cleanup timer stays as the backstop.
+info "Pruning superseded images..."
+if prune_output=$(docker image prune -f 2>&1); then
+    reclaimed=$(printf '%s\n' "$prune_output" | sed -n 's/^Total reclaimed space: //p')
+    success "Pruned superseded images; reclaimed ${reclaimed:-0B}"
+else
+    info "docker image prune failed (the periodic cleanup will retry): $prune_output"
+fi

@@ -95,6 +95,13 @@ case "$*" in
         if flag up-fails; then exit 1; fi
         if ! flag up-leaves-broker-stopped; then : >"$STUB_DIR/running"; fi
         ;;
+    "image prune -f")
+        if flag prune-fails; then
+            printf 'Error response from daemon: a prune operation is already running\n' >&2
+            exit 1
+        fi
+        printf 'Deleted Images:\ndeleted: sha256:old\n\nTotal reclaimed space: %s\n' "${PRUNE_RECLAIMED:-12.5GB}"
+        ;;
     "compose stop")
         if flag stop-fails; then exit 1; fi
         ;;
