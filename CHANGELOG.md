@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 - bats tests for the scripts under test/
+- update prunes the images a deploy superseded and logs the space reclaimed (#25)
 ### Fixed
 - update, reset, install and busy check each step and precondition and report failures clearly
 - README install links and the update description

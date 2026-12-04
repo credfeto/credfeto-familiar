@@ -432,3 +432,57 @@ $(config_stamp_line)" ]
     [[ "$output" == *"Could not create a temporary stamp file"* ]]
     [ ! -f "$stamp" ]
 }
+
+@test "a successful deploy prunes superseded images and logs the space reclaimed" {
+    run "$deploy_dir/update"
+    [ "$status" -eq 0 ]
+    [ "$(calls "image prune -f")" -eq 1 ]
+    [[ "$output" == *"Pruned superseded images; reclaimed 12.5GB"* ]]
+}
+
+@test "the prune runs after up -d and the stamp is written" {
+    run "$deploy_dir/update"
+    [ "$status" -eq 0 ]
+    up_line=$(grep -n -- "compose up -d" "$STUB_DIR/docker-calls" | cut -d: -f1)
+    prune_line=$(grep -n -- "image prune -f" "$STUB_DIR/docker-calls" | cut -d: -f1)
+    [ "$prune_line" -gt "$up_line" ]
+    [ -f "$stamp" ]
+}
+
+@test "a failed prune does not fail the deploy" {
+    stub prune-fails
+    run "$deploy_dir/update"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"docker image prune failed"* ]]
+    [ "$(cat "$stamp")" = "$CURRENT_STAMP" ]
+}
+
+@test "nothing to do: no prune" {
+    printf '%s\n' "$CURRENT_STAMP" >"$stamp"
+    stub running
+    run "$deploy_dir/update"
+    [ "$status" -eq 0 ]
+    [ "$(calls "image prune")" -eq 0 ]
+}
+
+@test "pull fails: no prune" {
+    stub pull-fails
+    run "$deploy_dir/update"
+    [ "$status" -eq 1 ]
+    [ "$(calls "image prune")" -eq 0 ]
+}
+
+@test "deploycheck never safe: no prune" {
+    stub running
+    stub deploycheck-results 2
+    run "$deploy_dir/update"
+    [ "$status" -eq 1 ]
+    [ "$(calls "image prune")" -eq 0 ]
+}
+
+@test "up -d fails: no prune" {
+    stub up-fails
+    run "$deploy_dir/update"
+    [ "$status" -eq 1 ]
+    [ "$(calls "image prune")" -eq 0 ]
+}
